@@ -1,0 +1,53 @@
+name: validate
+
+# Static checks on every push and pull request: YAML syntax, Kubernetes manifests
+# against the API schemas (CRDs from the community catalog), and the Ansible playbook.
+# Nothing here touches a cluster; deploys stay with GitLab CI and Jenkins.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  yaml:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: yamllint
+        run: |
+          pip install --quiet yamllint
+          yamllint --strict .
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    env:
+      KUBECONFORM_VERSION: v0.6.7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kubeconform
+        run: |
+          curl -fsSL -o kc.tgz "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          tar xzf kc.tgz kubeconform
+          sudo mv kubeconform /usr/local/bin/
+      - name: Validate manifests
+        run: |
+          kubeconform -strict -summary -output text \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            k8s/ bootstrap/ \
+            monitoring/alert-sink.yaml monitoring/shopsphere-alerts.yaml monitoring/shopsphere-probe.yaml
+
+  ansible:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ansible-lint
+        working-directory: infra/ansible
+        run: |
+          pip install --quiet ansible-lint
+          ansible-lint --offline site.yml

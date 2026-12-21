@@ -1,0 +1,7 @@
+extends: relaxed
+
+ignore: |
+  upstream/
+
+rules:
+  line-length: disable

@@ -1,0 +1,24 @@
+# Secrets and local overrides
+*.pem
+*.key
+.env
+*.local.yml
+kubeconfig*
+.kube/
+
+# Terraform (this repo's infrastructure lives in devops-lab-infra)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+tfplan
+
+# Ansible
+*.retry
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
