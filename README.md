@@ -1,5 +1,7 @@
 # ShopSphere
 
+[![validate](https://github.com/Aakash17-hub/shopsphere/actions/workflows/validate.yml/badge.svg)](https://github.com/Aakash17-hub/shopsphere/actions/workflows/validate.yml)
+
 A hands-on Kubernetes project: Google's **Online Boutique** (11 microservices) running on **Minikube on an AWS EC2 instance**, with hand-written manifests, per-service RBAC, default-deny NetworkPolicies, a **GitLab CI/CD** pipeline that validates and deploys from git, a **Jenkins** pipeline that deploys the same manifests with scoped auto-rollback, and **Prometheus and Grafana** monitoring with alert rules.
 
 The goal was not just to get the demo running, but to write every manifest myself, break things on purpose, and document what I learned.

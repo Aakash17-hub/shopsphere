@@ -51,9 +51,11 @@
       when: swap_created is not changed or not ansible_check_mode
       tags: [base]
 
-    - name: Format swap file
+    # Not a handler on purpose: the swap file must be formatted before "Enable swap" below runs.
+    - name: Format swap file  # noqa: no-handler
       ansible.builtin.command: mkswap /swapfile
       when: swap_created is changed
+      changed_when: true
       tags: [base]
 
     - name: Persist swap in fstab
@@ -66,6 +68,7 @@
     - name: Enable swap
       ansible.builtin.command: swapon /swapfile
       when: "'/swapfile' not in swap_active.stdout"
+      changed_when: true
       tags: [base]
 
     # ---------------------------------------------------------- packages
@@ -175,7 +178,9 @@
 
     - name: GitLab Runner apt repository
       ansible.builtin.apt_repository:
-        repo: "deb [signed-by=/etc/apt/keyrings/runner_gitlab-runner-archive-keyring.gpg] https://packages.gitlab.com/runner/gitlab-runner/ubuntu {{ ansible_distribution_release }} main"
+        repo: >-
+          deb [signed-by=/etc/apt/keyrings/runner_gitlab-runner-archive-keyring.gpg]
+          https://packages.gitlab.com/runner/gitlab-runner/ubuntu {{ ansible_distribution_release }} main
         filename: runner_gitlab-runner
         state: present
         update_cache: false
@@ -248,6 +253,7 @@
       become: true
       become_user: "{{ cluster_user }}"
       when: minikube_start | bool and minikube_status.rc != 0
+      changed_when: true
       tags: [cluster]
 
     - name: Enable metrics-server
@@ -265,7 +271,7 @@
     # no_log keeps it out of Ansible's output.
     - name: Build the deploy user's kubeconfig from the ServiceAccount token
       ansible.builtin.shell: |
-        set -eu
+        set -euo pipefail
         export KUBECONFIG=/home/{{ cluster_user }}/.kube/config
         TOKEN=$(kubectl -n {{ workload_namespace }} get secret {{ deploy_serviceaccount_secret }} -o jsonpath='{.data.token}' | base64 -d)
         CA=$(kubectl -n {{ workload_namespace }} get secret {{ deploy_serviceaccount_secret }} -o jsonpath='{.data.ca\.crt}')
